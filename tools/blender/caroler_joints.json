@@ -1,0 +1,22 @@
+{
+  "voxel": 0.008,
+  "strip": [{ "bones": ["Arm", "ForeArm", "Hand", "Shoulder"], "zmax": 0.64, "x0": 0.15, "slope": 0.2, "to": "Spine" }],
+  "joints": { "Hips": [0, 0.02, 0.45], "Spine": [0, 0.02, 0.58], "Spine1": [0, 0.03, 0.70], "Neck": [0, 0.01, 0.80],
+              "Head": [0, 0.0, 0.86], "HeadTop": [0, 0.02, 1.12], "Hat": [0.06, 0.05, 1.13], "HatEnd": [0.21, 0.126, 0.906] },
+  "side": {
+    "Clav": [0.04, 0.03, 0.75], "Arm": [0.132, 0.036, 0.732], "ForeArm": [0.186, 0.036, 0.612],
+    "Hand": [0.228, -0.006, 0.48], "HandEnd": [0.246, -0.03, 0.366]
+  },
+  "bones": [
+    ["Hips", "Hips", "Spine", null],
+    ["Spine", "Spine", "Spine1", "Hips"],
+    ["Spine1", "Spine1", "Neck", "Spine"],
+    ["Neck", "Neck", "Head", "Spine1"],
+    ["Head", "Head", "HeadTop", "Neck"],
+    ["Hat", "Hat", "HatEnd", "Head"],
+    ["{S}Shoulder", "{S}Clav", "{S}Arm", "Spine1"],
+    ["{S}Arm", "{S}Arm", "{S}ForeArm", "{S}Shoulder"],
+    ["{S}ForeArm", "{S}ForeArm", "{S}Hand", "{S}Arm"],
+    ["{S}Hand", "{S}Hand", "{S}HandEnd", "{S}ForeArm"]
+  ]
+}

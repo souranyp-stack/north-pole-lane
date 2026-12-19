@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>North Pole Lane: walk to Santa's house</title>
+  <meta name="description" content="Walk up a snowy lane with a lantern, wake up every stop on the way, and step inside Santa's house. A 3D world in your browser." />
+  <meta property="og:title" content="North Pole Lane: walk to Santa's house" />
+  <meta property="og:description" content="A walkable 3D Christmas village in your browser, built with Claude Code, Tripo, Blender and Three.js." />
+  <meta property="og:image" content="https://souranyp-stack.github.io/north-pole-lane/cover.jpg" />
+  <link rel="icon" href="data:," />
+  <meta name="twitter:card" content="summary_large_image" />
+  <style>
+    html, body { margin: 0; background: #05070d; }
+    body { height: 2700vh; }
+    canvas { position: fixed; inset: 0; display: block; width: 100vw; height: 100vh; }
+    #intro { position: fixed; left: 0; right: 0; top: 38vh; text-align: center; color: #f1dfb4; pointer-events: none; opacity: 0; transition: opacity .2s; }
+    body.ready #intro { opacity: 1; }
+    #intro h1 { font: italic 400 clamp(34px, 6vw, 76px)/1 Georgia, 'Times New Roman', serif; margin: 0 0 14px; letter-spacing: .01em; text-shadow: 0 2px 30px rgba(255,170,90,.35); }
+    #intro p { font: 13px/1.6 ui-monospace, Menlo, monospace; letter-spacing: .18em; text-transform: uppercase; color: #c9b48a; margin: 0; }
+    #barwrap { position: fixed; left: 24px; right: 24px; bottom: 18px; height: 2px; background: rgba(241,223,180,.12); border-radius: 2px; overflow: hidden; }
+    #bar { height: 100%; background: linear-gradient(90deg, #c9b48a, #ffcf86); transform-origin: left; transform: scaleX(0); }
+    #status { position: fixed; left: 24px; bottom: 30px; font: 12px/1.4 ui-monospace, Menlo, monospace; color: #c9b48a; letter-spacing: .06em; pointer-events: none; }
+    #sound { position: fixed; right: 20px; top: 18px; font: 12px/1 ui-monospace, Menlo, monospace; letter-spacing: .12em; text-transform: uppercase; color: #f1dfb4; background: rgba(10,12,22,.5); border: 1px solid rgba(241,223,180,.35); border-radius: 999px; padding: 10px 16px; cursor: pointer; backdrop-filter: blur(6px); }
+    #sound[aria-pressed="true"] { color: #2a0c08; background: linear-gradient(#f3d58e, #d9a84e); border-color: transparent; }
+    #hint { position: fixed; left: 0; right: 0; bottom: 92px; text-align: center; font: italic 20px/1.4 Georgia, serif; color: #f1dfb4; text-shadow: 0 1px 12px rgba(0,0,0,.8); pointer-events: none; padding: 0 16px; }
+    #giftBtn { position: fixed; left: 50%; bottom: 40px; transform: translateX(-50%); display: none; font: 14px/1 ui-monospace, Menlo, monospace; letter-spacing: .12em; text-transform: uppercase; color: #2a0c08; background: linear-gradient(#f3d58e, #d9a84e); border: 0; border-radius: 999px; padding: 12px 22px; cursor: pointer; box-shadow: 0 6px 24px rgba(255,170,80,.35); }
+    #merry { position: fixed; left: 0; right: 0; top: 5vh; text-align: center; font: italic 400 clamp(30px, 5vw, 64px)/1 Georgia, serif; color: #fbe3ad; text-shadow: 0 0 40px rgba(255,180,90,.6); pointer-events: none; opacity: 0; transition: opacity .4s; }
+    /* attraction map: a quiet button top left that unfolds a list; each line glides you there */
+    #nav { position: fixed; left: 20px; top: 18px; z-index: 5; font: 12px/1 ui-monospace, Menlo, monospace; opacity: 0; transition: opacity .6s; }
+    body.ready #nav { opacity: 1; }
+    #navBtn { font: inherit; letter-spacing: .12em; text-transform: uppercase; color: #f1dfb4; background: rgba(10,12,22,.5); border: 1px solid rgba(241,223,180,.28); border-radius: 18px; padding: 9px 15px; cursor: pointer; backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+    #navBtn:hover, #navBtn[aria-expanded="true"] { border-color: rgba(243,213,142,.7); }
+    #navBtn span { display: inline-block; transition: transform .35s; margin-left: 6px; }
+    #navBtn[aria-expanded="true"] span { transform: rotate(180deg); }
+    #navList { list-style: none; margin: 10px 0 0; padding: 8px 0; width: 260px; max-height: min(70vh, 640px); overflow-y: auto; background: rgba(8,10,18,.72); border: 1px solid rgba(241,223,180,.16); border-radius: 14px; backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+      opacity: 0; transform: translateY(-6px); pointer-events: none; transition: opacity .3s, transform .3s; scrollbar-width: thin; scrollbar-color: rgba(241,223,180,.25) transparent; }
+    #nav.open #navList { opacity: 1; transform: none; pointer-events: auto; }
+    #navList li { display: flex; align-items: center; }
+    #navList .go { flex: 1; display: flex; align-items: baseline; gap: 12px; text-align: left; background: none; border: 0; color: #e9d7ae; padding: 8px 6px 8px 16px; cursor: pointer; font: italic 400 16px/1.25 Georgia, 'Times New Roman', serif; }
+    #navList .go i { font: 10px/1 ui-monospace, Menlo, monospace; font-style: normal; color: rgba(201,180,138,.6); letter-spacing: .08em; min-width: 16px; }
+    #navList .go:hover, #navList li.here .go { color: #ffd892; }
+    #navList li.here .go i { color: #ffd892; }
+    #navList .again { background: none; border: 0; color: rgba(201,180,138,.55); cursor: pointer; padding: 8px 14px; font: 14px/1 Georgia, serif; }
+    #navList .again:hover { color: #ffd892; }
+    #navList li.sep { height: 1px; margin: 6px 16px; background: rgba(241,223,180,.12); }
+    body.review #nav,
+    body.review #intro, body.review #barwrap, body.review #status, body.review #hint, body.review #giftBtn, body.review #sound { display: none !important; }
+  </style>
+  <script type="importmap">
+    { "imports": {
+        "three": "./node_modules/three/build/three.module.js",
+        "three/addons/": "./node_modules/three/examples/jsm/"
+    } }
+  </script>
+</head>
+<body>
+  <canvas id="c"></canvas>
+  <div id="intro"><h1>North Pole Lane</h1><p>Scroll to walk &middot; point the lantern &middot; click the magic</p></div>
+  <div id="barwrap"><div id="bar"></div></div>
+  <div id="status">Loading…</div>
+  <div id="merry">Merry Christmas</div>
+  <div id="hint"></div>
+  <button id="giftBtn" type="button"></button>
+  <nav id="nav" aria-label="Attractions"><button id="navBtn" type="button" aria-expanded="false" aria-controls="navList">Attractions<span>&#9662;</span></button><ol id="navList"></ol></nav>
+  <button id="sound" type="button" aria-pressed="false" title="Music and sound, all synthesized in the page">♪ Sound off</button>
+  <script>if (location.search.includes('review')) document.body.classList.add('review');</script>
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>

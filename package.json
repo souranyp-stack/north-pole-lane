@@ -1,0 +1,18 @@
+{
+  "name": "north-pole-lane",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "A walkable 3D Christmas village that leads to Santa's house. Claude Code (Opus 5.5), Tripo, Blender and Three.js.",
+  "scripts": {
+    "dev": "node serve.mjs 5181",
+    "shots": "node shots.mjs",
+    "build": "node tools/build.mjs"
+  },
+  "dependencies": {
+    "three": "0.170.0"
+  },
+  "devDependencies": {
+    "puppeteer-core": "^24.43.1"
+  }
+}

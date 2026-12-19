@@ -1,0 +1,27 @@
+{
+  "joints": {
+    "Hips": [0, 0.67, 1.11], "Spine": [0, 0.21, 1.03], "Spine1": [0, -0.25, 1.03], "NeckBase": [0, -0.40, 1.11],
+    "Neck1": [0, -0.567, 1.365], "Head": [0, -0.703, 1.512], "Nose": [0, -0.92, 1.34], "NoseEnd": [0, -0.99, 1.30],
+    "TailBase": [0, 0.80, 1.22], "TailEnd": [0, 0.976, 0.924]
+  },
+  "side": {
+    "Shoulder": [0.17, -0.23, 0.90], "Elbow": [0.18, -0.20, 0.61], "Knee": [0.185, -0.20, 0.315], "FFetlock": [0.19, -0.21, 0.084],
+    "Hip": [0.16, 0.63, 0.86], "Stifle": [0.17, 0.61, 0.59], "Hock": [0.175, 0.80, 0.46], "BFetlock": [0.18, 0.787, 0.105]
+  },
+  "bones": [
+    ["Hips", "Hips", "Spine", null],
+    ["Spine", "Spine", "Spine1", "Hips"],
+    ["Spine1", "Spine1", "NeckBase", "Spine"],
+    ["Neck", "NeckBase", "Neck1", "Spine1"],
+    ["Neck1", "Neck1", "Head", "Neck"],
+    ["Head", "Head", "Nose", "Neck1"],
+    ["Nose", "Nose", "NoseEnd", "Head"],
+    ["Tail", "TailBase", "TailEnd", "Hips"],
+    ["{S}FrontUpper", "{S}Shoulder", "{S}Elbow", "Spine1"],
+    ["{S}FrontLower", "{S}Elbow", "{S}Knee", "{S}FrontUpper"],
+    ["{S}FrontHoof", "{S}Knee", "{S}FFetlock", "{S}FrontLower"],
+    ["{S}BackUpper", "{S}Hip", "{S}Stifle", "Hips"],
+    ["{S}BackLower", "{S}Stifle", "{S}Hock", "{S}BackUpper"],
+    ["{S}BackHoof", "{S}Hock", "{S}BFetlock", "{S}BackLower"]
+  ]
+}

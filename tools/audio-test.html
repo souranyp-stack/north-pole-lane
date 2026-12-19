@@ -1,0 +1,30 @@
+<!doctype html><meta charset="utf-8"><title>audio test</title>
+<script type="importmap">{ "imports": { "three": "../node_modules/three/build/three.module.js" } }</script>
+<script type="module">
+import { Sound } from '../src/audio.js';
+// Offline render of a 48 s walk: nothing is played, the buffer is returned as a WAV.
+window.renderMix = async (sec = 48, shows = null) => {
+  const sr = 44100, ctx = new OfflineAudioContext(2, sr * sec, sr);
+  const s = new Sound(ctx); s.master.gain.value = 0.8;
+  s.startAmbient(0); s.setPlace(0, 0); s.setPlace(1, 30);
+  s.scheduleMusic(0, sec);
+  for (let t = 2; t < 14; t += 0.62) s.step(t, 'snow', 0.9);
+  for (let t = 14; t < 18; t += 0.62) s.step(t, 'wood', 0.9);
+  for (let t = 18; t < 28; t += 0.62) s.step(t, 'snow', 0.9);
+  for (let t = 30; t < 33; t += 0.62) s.step(t, 'wood', 0.9);
+  (shows || [['gate', 3], ['snowman', 8], ['reindeer', 12], ['nut', 19], ['tree', 25]]).forEach(([n, t]) => s.show(n, t));
+  s.doorCreak(29); s.giftTake(34); s.giftOpen(36);
+  for (let t = 30; t < sec; t += 0.4) s.crackle(t, 0.8);
+  const buf = await ctx.startRendering();
+  const L = buf.getChannelData(0), R = buf.getChannelData(1), n = L.length;
+  const out = new DataView(new ArrayBuffer(44 + n * 4));
+  const wr = (o, str) => { for (let i = 0; i < str.length; i++) out.setUint8(o + i, str.charCodeAt(i)); };
+  wr(0, 'RIFF'); out.setUint32(4, 36 + n * 4, true); wr(8, 'WAVE'); wr(12, 'fmt '); out.setUint32(16, 16, true); out.setUint16(20, 1, true); out.setUint16(22, 2, true);
+  out.setUint32(24, sr, true); out.setUint32(28, sr * 4, true); out.setUint16(32, 4, true); out.setUint16(34, 16, true); wr(36, 'data'); out.setUint32(40, n * 4, true);
+  let peak = 0;
+  for (let i = 0; i < n; i++) { peak = Math.max(peak, Math.abs(L[i]), Math.abs(R[i])); out.setInt16(44 + i * 4, Math.max(-1, Math.min(1, L[i])) * 32767, true); out.setInt16(46 + i * 4, Math.max(-1, Math.min(1, R[i])) * 32767, true); }
+  const bytes = new Uint8Array(out.buffer); let bin = ''; for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+  return { b64: btoa(bin), peak };
+};
+window.ready = true;
+</script>

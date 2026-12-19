@@ -1,0 +1,67 @@
+<!doctype html><meta charset="utf-8"><title>film soundtrack</title>
+<script type="importmap">{ "imports": { "three": "../node_modules/three/build/three.module.js" } }</script>
+<script type="module">
+import { Sound } from '../src/audio.js';
+// Offline render of the film's soundtrack from the sound log the film render wrote: every show, the
+// elf, the Snow Queen, the door and the present at the moment it happened on screen, footsteps from
+// how fast the walk moved, the fire indoors, and the waltz throughout. Nothing is played.
+window.renderFilm = async (logUrl) => {
+  const { total, log, shots = [] } = await (await fetch(logUrl)).json();
+  const sr = 48000, ctx = new OfflineAudioContext(2, Math.ceil(sr * (total + 0.5)), sr);
+  const s = new Sound(ctx);
+  s.master.gain.setValueAtTime(0, 0); s.master.gain.linearRampToValueAtTime(0.8, 2.0);
+  s.master.gain.setValueAtTime(0.8, total - 2.4); s.master.gain.linearRampToValueAtTime(0, total - 0.1);
+  s.startAmbient(0); s.setPlace(0, 0);
+  s.scheduleMusic(0, total);
+  let lastStep = -1, lastCrackle = -1, lastPlace = -1; const zs = {};
+  const lastFx = {};
+  // the cinematic: each shot names what can be heard in it (so nothing off screen rings out across a
+  // cut), how loud his steps are, and sounds of its own
+  const cinema = shots.some((x) => x.hear), shotAt = (t) => shots.find((x) => t >= x.t0 && t < x.t0 + x.dur) || shots[shots.length - 1];
+  const own = {
+    chuffs: (at, dur, vel, close) => { for (let i = 0, t = 0; t < dur - 0.1; i++, t += 0.19) { const v = vel * (i % 4 ? 0.65 : 1) * (0.45 + 0.55 * Math.sin(Math.PI * t / dur)); s.noise(at + t, 0.13, { type: 'bandpass', f: 480 + (i % 4) * 40, q: 0.8, gain: v }); if (close) s.noise(at + t + 0.06, 0.03, { type: 'bandpass', f: 2100, q: 5, gain: v * close * 0.5 }); } },
+    blades: (at, dur, vel) => { for (let t = 0, i = 0; t < dur - 0.6; t += 1.2, i++) s.noise(at + t, 0.75, { type: 'bandpass', f: 4600, f2: 2400, q: 2, gain: vel, a: 0.12, pan: i % 2 ? 0.15 : -0.15 }); },
+    patter: (at, dur, vel, rate) => { for (let t = 0.05; t < dur; t += 1 / rate) s.step(at + t, 'snow', vel * (0.35 + 0.65 * Math.sin(Math.PI * t / dur))); },
+    fire: (at, dur, vel) => { for (let t = 0; t < dur; t += 0.2 + Math.random() * 0.4) s.crackle(at + t, vel); },
+    bells: (at, dur, vel) => { for (let t = 0; t < dur; t += 0.24) s.jingle(at + t, 5, vel * (0.6 + 0.4 * Math.sin(Math.PI * t / dur)), s.sfx, 0.2 - 0.4 * t / dur); },
+  };
+  if (cinema) {
+    // the waltz steps back for the choir and for the tree's own music only while those shots last: it
+    // returns with the sleigh, and again with the fireworks. The choir carries on, softer, under the market
+    const named = (n) => shots.find((x) => x.name === n), duck = s.duck.bind(s), caps = [['choir', named('pov3') || named('market')], ['climb', named('climb')]];
+    s.duck = (from, until, level, tc) => { const x = shotAt(from + 0.8), c = caps.find(([n]) => n === x.name); duck(from, c ? Math.min(until, c[1].t0 + c[1].dur - 0.7) : until, level, tc); };
+    const mk = named('pov3') || named('market'); s.choirBus = s.bus(1.0, 0.8);
+    s.choirBus.gain.setValueAtTime(1, mk.t0 - 0.3); s.choirBus.gain.linearRampToValueAtTime(0.45, mk.t0 + 0.4); s.choirBus.gain.setValueAtTime(0.45, mk.t0 + mk.dur - 1.6); s.choirBus.gain.linearRampToValueAtTime(0, mk.t0 + mk.dur + 0.2);
+  }
+  if (cinema) for (const x of shots) for (const [at, fn, ...args] of x.sfx || []) (own[fn] || s[fn].bind(s))(x.t0 + at, ...args);
+  for (const e of log) {
+    const t = e.t;
+    if (cinema && !e.tick) {
+      const x = shotAt(t - 0.02);
+      if (e.name === 'footfall') { if (x.steps) s.step(t, e.args[0], x.steps); continue; }
+      if (!x.hear.includes(e.name === 'show' ? e.args[0] : e.name)) continue;
+    }
+    if (!e.tick) { const key = e.name + (e.args[0] || ''); if (t - (lastFx[key] ?? -9) < 0.6) continue; lastFx[key] = t; }
+    if (e.tick) {
+      const { inside, moving, surface, nearFire, zones } = e.tick;
+      if (!cinema) s.zoneStep(t, zones, zs);
+      if (t - lastPlace > 0.1) { s.setPlace(inside, t); if (!cinema && s.choirBus) s.choirBus.gain.setTargetAtTime(zones.choir ?? 1, t, 0.4); lastPlace = t; }
+      if (!cinema && moving > 0.15 && t - lastStep > 0.62 / Math.min(1.6, 0.6 + moving)) { s.step(t, surface, Math.min(1, 0.5 + moving * 0.5)); lastStep = t; }
+      if (nearFire > 0.05 && t - lastCrackle > 0.2 + Math.random() * 0.5) { s.crackle(t, nearFire); lastCrackle = t; }
+    } else if (cinema && e.args[0] === 'choir') s.carol(t + 0.1);      // (already singing as we cut to them)
+    else if (e.name === 'show') s.show(e.args[0], t);
+    else if (s[e.name]) s[e.name](...(e.args || []), t);
+  }
+  const buf = await ctx.startRendering();
+  const L = buf.getChannelData(0), R = buf.getChannelData(1), n = L.length;
+  const out = new DataView(new ArrayBuffer(44 + n * 4));
+  const wr = (o, str) => { for (let i = 0; i < str.length; i++) out.setUint8(o + i, str.charCodeAt(i)); };
+  wr(0, 'RIFF'); out.setUint32(4, 36 + n * 4, true); wr(8, 'WAVE'); wr(12, 'fmt '); out.setUint32(16, 16, true); out.setUint16(20, 1, true); out.setUint16(22, 2, true);
+  out.setUint32(24, sr, true); out.setUint32(28, sr * 4, true); out.setUint16(32, 4, true); out.setUint16(34, 16, true); wr(36, 'data'); out.setUint32(40, n * 4, true);
+  let peak = 0;
+  for (let i = 0; i < n; i++) { peak = Math.max(peak, Math.abs(L[i]), Math.abs(R[i])); out.setInt16(44 + i * 4, Math.max(-1, Math.min(1, L[i])) * 32767, true); out.setInt16(46 + i * 4, Math.max(-1, Math.min(1, R[i])) * 32767, true); }
+  const bytes = new Uint8Array(out.buffer); let bin = ''; for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+  return { b64: btoa(bin), peak, events: log.filter((e) => !e.tick).map((e) => `${e.t.toFixed(2)} ${e.name} ${e.args.join(' ')}`) };
+};
+window.ready = true;
+</script>
